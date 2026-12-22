@@ -37,7 +37,8 @@ export function webhookWriteBlockReason(method, path, body) {
   if (m === "GET") return null;
   const p = normalise(path);
   const segs = p.split("/");
-  if (!segs.includes("webhooks")) return null;                 // not a webhook route at all
+  // any segment that starts with "webhooks" (e.g. "webhooks;x") counts, so odd spellings fail closed
+  if (!segs.some((s) => s.toLowerCase().startsWith("webhooks"))) return null; // not a webhook route at all
   if (!p.startsWith(BASE_PATH + "/webhooks")) return "webhook path outside the API base";
   const rel = p.slice(BASE_PATH.length);                       // /webhooks...
   // allow-list (everything else under /webhooks is blocked)

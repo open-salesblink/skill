@@ -7,6 +7,7 @@
 > - Ask before you delete a webhook, rotate its secret (the receiver has 24 hours to switch to the new one), replay deliveries, or resend one or all failed deliveries. These re-send lead data or can break the receiver.
 > - To stop deliveries, pause (`PATCH` with `{"active": false}`) rather than delete: pausing keeps the settings and history and needs only `webhooks.write`.
 > - Suggest a least-privilege key: `webhooks.read` to monitor; `webhooks.write` plus `leads.read` (or `leads.write`) only to create or retarget.
+> - Through the hosted SalesBlink MCP connector (mcp.salesblink.io), webhooks are read-only: the server refuses every change with `403 FORBIDDEN` ("Webhooks cannot be changed through the MCP connection. Use the app or an API key."). Changes need the app, the CLI, or an API key.
 > - In the SalesBlink MCPB extension (Claude Desktop), creating, retargeting, re-enabling and rotating are off unless the user turns on "Allow webhook changes" in its settings. See [Using webhooks from the MCPB extension](#using-webhooks-from-the-mcpb-extension).
 
 Outbound webhooks send a signed HTTPS `POST` to the user's own endpoint when something happens in SalesBlink: an email is sent, opened, clicked, replied to or bounced, a lead's outcome changes, a sequence starts or stops, a task is due, a meeting is booked, a mailbox is disabled, and more. Use them to sync a CRM, alert a channel or start an automation.

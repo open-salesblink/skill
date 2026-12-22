@@ -33,6 +33,8 @@ const cases = [
   ["POST", "/webhooks?x=1", {}, "create"],
   ["POST", "/%77ebhooks", {}, "create"],
   ["POST", "/lists/..//webhooks", {}, "create"],
+  ["POST", "/webhooks;x", {}, "unrecognised webhook write"],
+  ["POST", "/webhooksx/abc", {}, "unrecognised webhook write"],
   // blocked: retarget / re-enable
   ["PATCH", "/webhooks/abc", { active: true }, "re-enable"],
   ["PATCH", "/webhooks/x", { active: "true" }, "re-enable"],
