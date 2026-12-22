@@ -87,9 +87,19 @@ async function main() {
   const listJson = parseJson(listRes);
   check("list_reference_docs returns topics", Array.isArray(listJson?.topics));
   check(
-    "list_reference_docs covers overview + 18 domains (19 total)",
-    listJson?.topics?.length === 19,
+    "list_reference_docs covers overview + 19 domains (20 total)",
+    listJson?.topics?.length === 20,
     `got ${listJson?.topics?.length}`,
+  );
+  check(
+    "list_reference_docs includes webhooks",
+    JSON.stringify(listJson?.topics ?? []).includes('"webhooks"'),
+  );
+  const whDoc = await client.callTool({ name: "salesblink_get_reference_doc", arguments: { topic: "webhooks" } });
+  check(
+    "get_reference_doc(webhooks) starts with the security rules",
+    !whDoc.isError && /Security: a webhook sends lead data/.test(textOf(whDoc)),
+    textOf(whDoc).slice(0, 160),
   );
 
   // --- get reference doc (valid) ---

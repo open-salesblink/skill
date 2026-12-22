@@ -89,6 +89,7 @@ export SALESBLINK_API_KEY="key-****"
 - **Analytics** — track opens, clicks, replies, and sent events
 - **Deliverability testing** — run inbox placement tests across providers
 - **Workspace & team management** — users, roles, folders, and account config
+- **Outbound webhooks** — send signed real-time events (replies, bounces, lead outcomes, sequence changes and more) to your own HTTPS endpoint; manage deliveries, retries and replays. The agent asks before it creates or changes one
 
 ---
 
@@ -176,10 +177,11 @@ Always paginate — never assume a single request returns all data.
 | 200    | Success      | Check `success` field                                 |
 | 400    | Bad request  | Re-check payload structure against the reference file |
 | 401    | Unauthorized | Verify API key                                        |
-| 402    | Payment required | A plan limit was reached; the user must upgrade   |
+| 402    | Payment required | A plan limit was reached, or the plan doesn't include the feature (webhooks); the user must upgrade |
 | 403    | Forbidden    | Key lacks the route's scope (`INSUFFICIENT_SCOPE`), role too low, plan expired or plan limit, or blocklisted recipient |
 | 404    | Not found    | Verify the ID / endpoint                              |
 | 409    | Conflict     | Already exists, connection failed, duplicate email, or a sequence uses it (`IN_USE`) |
+| 422    | Unprocessable | A workspace limit was reached (100 webhooks)         |
 | 429    | Rate limited | Wait 60s, then retry                                  |
 | 500    | Server error | Retry once after 10s                                  |
 | 503    | Unavailable  | A safety check (such as the blocklist) could not run; nothing was sent |

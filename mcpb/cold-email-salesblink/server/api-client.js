@@ -17,9 +17,11 @@ const MAX_RESPONSE_CHARS = 100_000;
 const STATUS_HINTS = {
   400: "Bad request — re-check the payload structure against the reference doc for this endpoint.",
   401: "Unauthorized — verify the configured SalesBlink API key.",
+  402: "Payment required. A plan limit was reached, or the plan does not include this feature (webhooks: code PLAN_UPGRADE_REQUIRED). The user must upgrade.",
   403: "Forbidden. The key lacks the scope this route needs (code INSUFFICIENT_SCOPE, see required_scope), the user's role is too low, the plan has expired or a plan limit was reached, or a reply/forward recipient is blocklisted.",
   404: "Not found — verify the ID and endpoint path.",
   409: "Conflict. The resource already exists, a connection attempt failed, another lead in the list already has that email, or a sequence uses it (code IN_USE: repeat with force: true only after the user confirms).",
+  422: "A workspace limit was reached (code WEBHOOK_LIMIT: at most 100 webhooks). Delete unused ones first.",
   429: "Rate limited — wait at least 60 seconds before retrying this request.",
   500: "SalesBlink server error — retry once after 10 seconds.",
 };

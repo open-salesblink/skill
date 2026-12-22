@@ -17,6 +17,7 @@ Every route in this API needs one scope, and each reference file lists it in the
 - A key with no scope list (created before scopes existed) is treated as `*`, so it keeps working.
 - `<resource>.write` also grants `<resource>.read`. For example, `lists.write` can call the routes that need `lists.read`.
 - `login_link` covers every route that returns a magic sign-in link: `/login-link`, `/keys/create-link`, `/keys/:id/refresh-link`, `/billing/*-link`, `/dfy/*-link` and `/senders/connect-link` (and `bulk-connect-link`). `GET /senders` adds its connect link only for keys with this scope. A link opens a full web session, so a narrow key never gets one unless it has this scope.
+- Webhooks: creating a webhook, re-enabling it, or changing where or what it sends needs `leads.read` (or `leads.write`) as well as `webhooks.write`, because a webhook sends lead data to an outside URL. For monitoring only, `webhooks.read` is enough. See the webhooks reference.
 - A key without the scope a route needs gets `403`:
 
 ```json
@@ -48,6 +49,7 @@ Every route in this API needs one scope, and each reference file lists it in the
 | `unsubscribes.read` / `unsubscribes.write` | Read and check the unsubscribe list / add to and remove from it |
 | `keys.read` / `keys.write` | List API keys (masked) / delete API keys |
 | `dfy.read` | Read Done-For-You orders |
+| `webhooks.read` / `webhooks.write` | Read outbound webhooks, their event catalog and delivery logs (delivery payloads also need `leads.read`) / create, update, delete and test outbound webhooks, rotate their secrets and resend deliveries. Creating a webhook, re-enabling it, or changing where or what it sends also needs `leads.read` |
 | `login_link` | Get magic sign-in links (login, API keys, billing, mailbox connect, DFY orders) |
 
 The scopes of a key can't be changed through this API.

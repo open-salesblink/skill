@@ -107,7 +107,7 @@ Headers:
 Headers:
 - `Authorization`: `SALESBLINK_API_KEY`
 
-> Use with caution. This removes every entry the key's user has in this workspace. It answers `data: { deleted_count }` and is not available through the MCP connector (403).
+> Only when the user explicitly asks to clear the whole blocklist: tell them the count from `GET /unsubscribe` first. Removed entries can be emailed again. This removes every entry the key's user has in this workspace. It answers `data: { deleted_count }` and is not available through the MCP connector (403).
 
 ## Check Blocklist
 
