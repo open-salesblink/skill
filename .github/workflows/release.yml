@@ -55,7 +55,7 @@ jobs:
             cd mcpb/cold-email-salesblink
             npm ci --omit=dev
             npm test
-            npx -y @anthropic-ai/mcpb pack . ../../cold-email-salesblink.mcpb
+            npx -y @anthropic-ai/mcpb@2.1.2 pack . ../../cold-email-salesblink.mcpb
             echo "created=true" >> "$GITHUB_OUTPUT"
           fi
 
@@ -127,7 +127,7 @@ jobs:
           CLAWHUB_TOKEN: ${{ secrets.CLAWHUB_TOKEN }}
         run: |
           [ -n "$CLAWHUB_TOKEN" ] || { echo "::error::CLAWHUB_TOKEN secret is not set"; exit 1; }
-          npm i -g clawhub@latest
+          npm i -g clawhub@0.28.0
           clawhub --no-input login --token "$CLAWHUB_TOKEN" --label "github-actions ${GITHUB_REPOSITORY}"
           version="${TAG#v}"
           if clawhub inspect cold-email-salesblink --version "$version" > /dev/null 2>&1; then
