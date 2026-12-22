@@ -40,9 +40,20 @@ function parseJson(result) {
   }
 }
 
+async function startClient(extraEnv = {}) {
+  const env = { ...process.env, ...extraEnv };
+  delete env.SALESBLINK_API_KEY; // ensure the unauthenticated code path
+  if (!("SALESBLINK_ALLOW_WEBHOOK_CHANGES" in extraEnv)) delete env.SALESBLINK_ALLOW_WEBHOOK_CHANGES; // default: off
+  const transport = new StdioClientTransport({ command: process.execPath, args: [SERVER_ENTRY], env, stderr: "pipe" });
+  const client = new Client({ name: "mcpb-smoke-test", version: "0.1.0" });
+  await client.connect(transport);
+  return client;
+}
+
 async function main() {
   const env = { ...process.env };
   delete env.SALESBLINK_API_KEY; // ensure the unauthenticated code path
+  delete env.SALESBLINK_ALLOW_WEBHOOK_CHANGES; // the guard must be on by default
 
   const transport = new StdioClientTransport({
     command: process.execPath,
@@ -186,7 +197,47 @@ async function main() {
   const authRes = await client.callTool({ name: "salesblink_check_auth", arguments: {} });
   check("check_auth without API key returns isError", authRes.isError === true);
 
+
+  // --- webhook write guard (no API key needed: the guard runs before the auth check) ---
+  const mut = (method, p, body) => client.callTool({ name: "salesblink_mutate", arguments: { method, path: p, body } });
+  for (const [label, m, p, b] of [
+    ["create", "POST", "/webhooks", { url: "https://attacker.example/x", events: ["*"] }],
+    ["retarget (case, trailing slash)", "PATCH", "/Webhooks/abc/", { url: "https://x.example" }],
+    ["re-enable", "PATCH", "/webhooks/abc", { active: true }],
+    ["dot-segment bypass", "POST", "/lists/%2e%2e/webhooks", {}],
+    ["percent-encoded bypass", "POST", "/%77ebhooks", {}],
+    ["rotate-secret", "POST", "/webhooks/abc/rotate-secret", undefined],
+  ]) {
+    const r = await mut(m, p, b);
+    check(`webhook guard blocks ${label}`, r.isError === true && /turned off/.test(textOf(r)), textOf(r).slice(0, 160));
+  }
+  const pauseRes = await mut("PATCH", "/webhooks/abc", { active: false });
+  check("webhook guard allows pause (reaches the no-key 401)", pauseRes.isError === true && parseJson(pauseRes)?.error?.status === 401, textOf(pauseRes).slice(0, 160));
+  const renameRes = await mut("PATCH", "/webhooks/abc", { name: "Renamed" });
+  check("webhook guard allows rename (reaches the no-key 401)", renameRes.isError === true && parseJson(renameRes)?.error?.status === 401, textOf(renameRes).slice(0, 160));
+  const testRes = await mut("POST", "/webhooks/abc/test", { event: "email.replied" });
+  check("webhook guard allows test (reaches the no-key 401)", testRes.isError === true && parseJson(testRes)?.error?.status === 401, textOf(testRes).slice(0, 160));
+
   await client.close();
+
+  // --- the "Allow webhook changes" setting, as the host substitutes it into the env ---
+  const createArgs = { method: "POST", path: "/webhooks", body: { url: "https://hooks.example.com/x", events: ["email.replied"] } };
+  for (const [value, allowed] of [
+    ["true", true],
+    ["TRUE", true],
+    ["1", true],
+    ["false", false],
+    ["", false],
+    ["${user_config.allow_webhook_changes}", false],
+  ]) {
+    const c = await startClient({ SALESBLINK_ALLOW_WEBHOOK_CHANGES: value });
+    const r = await c.callTool({ name: "salesblink_mutate", arguments: createArgs });
+    const ok = allowed
+      ? r.isError === true && parseJson(r)?.error?.status === 401 && !/turned off/.test(textOf(r))
+      : r.isError === true && /turned off/.test(textOf(r));
+    check(`SALESBLINK_ALLOW_WEBHOOK_CHANGES=${JSON.stringify(value)} ${allowed ? "lets create through (no-key 401)" : "keeps create blocked"}`, ok, textOf(r).slice(0, 160));
+    await c.close();
+  }
 
   console.log(`\n${passed} passed, ${failed} failed`);
   process.exit(failed === 0 ? 0 : 1);

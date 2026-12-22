@@ -7,6 +7,7 @@
 > - Ask before you delete a webhook, rotate its secret (the receiver has 24 hours to switch to the new one), replay deliveries, or resend one or all failed deliveries. These re-send lead data or can break the receiver.
 > - To stop deliveries, pause (`PATCH` with `{"active": false}`) rather than delete: pausing keeps the settings and history and needs only `webhooks.write`.
 > - Suggest a least-privilege key: `webhooks.read` to monitor; `webhooks.write` plus `leads.read` (or `leads.write`) only to create or retarget.
+> - In the SalesBlink MCPB extension (Claude Desktop), creating, retargeting, re-enabling and rotating are off unless the user turns on "Allow webhook changes" in its settings. See [Using webhooks from the MCPB extension](#using-webhooks-from-the-mcpb-extension).
 
 Outbound webhooks send a signed HTTPS `POST` to the user's own endpoint when something happens in SalesBlink: an email is sent, opened, clicked, replied to or bounced, a lead's outcome changes, a sequence starts or stops, a task is due, a meeting is booked, a mailbox is disabled, and more. Use them to sync a CRM, alert a channel or start an automation.
 
@@ -379,6 +380,14 @@ Keep the secret in an environment variable or secret store on the receiver, neve
 - Delivery is at-least-once: dedupe on the event `id` / `Idempotency-Key`.
 - A webhook is disabled automatically when it has failed for 3 days with at least 3 failed attempts and no success (`disabled_reason: "failing"`), at once when the endpoint answers `410 Gone` (`"gone"`, so return 410 to stop deliveries), or when its creator leaves the workspace (`"owner_removed"`). The creator is notified. Re-enable with `PATCH { "active": true }`, then replay what failed.
 - While a webhook is paused or disabled, new events are not queued for it and nothing can be resent or replayed.
+
+---
+
+## Using webhooks from the MCPB extension
+
+The SalesBlink MCPB extension for Claude Desktop blocks, by default, the calls that can send lead data to a new place: `POST /webhooks` (create), a `PATCH` that changes anything other than `name`, `rate_limit_per_min`, `neutral_headers` or `active: false` (retarget or re-enable), and `POST /webhooks/:id/rotate-secret`. The extension returns an error that says the change is turned off. Reading webhooks, deliveries, stats and history, pausing, renaming, deleting, testing, resending and replaying still work (ask first where this file says so).
+
+To allow those changes, the user (not the assistant) turns on **Allow webhook changes** in the settings of the SalesBlink Cold Email extension in Claude Desktop (Settings → Extensions), then restarts the extension if Claude Desktop asks. Otherwise create and edit webhooks in the SalesBlink app (Settings → Webhooks) or with the SalesBlink CLI. This switch exists only in the MCPB extension; agents using this skill with curl or the CLI must follow the security rules at the top of this file.
 
 ---
 

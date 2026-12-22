@@ -10,6 +10,53 @@ import { logger } from "./logger.js";
 
 export const BASE_URL = "https://run.salesblink.io/api/public/v1.0.0";
 
+// --- webhook write guard ---
+const BASE_PATH = new URL(BASE_URL).pathname.toLowerCase(); // /api/public/v1.0.0
+// PATCH keys that cannot redirect data (server needs no leads.read for these: api/public.js:659-665)
+const HARMLESS_PATCH_KEYS = new Set(["name", "rate_limit_per_min", "neutral_headers", "active"]);
+function normalise(path) {
+  let p = new URL(BASE_URL + path).pathname;                 // resolves ../ and %2e%2e like fetch will
+  p = p.split("/").map((s) => { try { return decodeURIComponent(s); } catch { return s; } }).join("/"); // %77 -> w, %2F -> /
+  p = p.replace(/\/{2,}/g, "/").toLowerCase().replace(/\/+$/, ""); // proxies may merge slashes; Express is case-insensitive
+  return p;
+}
+/**
+ * The user's opt-in from the MCPB setting "Allow webhook changes" (user_config.allow_webhook_changes).
+ * Hosts substitute the boolean into the env as text, so accept "true"/"1" (any case, trimmed) and treat
+ * everything else as off: "false", "", "0", unset, or an unsubstituted "${user_config.allow_webhook_changes}".
+ */
+export function webhookChangesAllowed(value = process.env.SALESBLINK_ALLOW_WEBHOOK_CHANGES) {
+  if (value === true) return true;
+  if (typeof value !== "string") return false;
+  const v = value.trim().toLowerCase();
+  return v === "true" || v === "1";
+}
+
+export function webhookWriteBlockReason(method, path, body) {
+  const m = String(method).toUpperCase();
+  if (m === "GET") return null;
+  const p = normalise(path);
+  const segs = p.split("/");
+  if (!segs.includes("webhooks")) return null;                 // not a webhook route at all
+  if (!p.startsWith(BASE_PATH + "/webhooks")) return "webhook path outside the API base";
+  const rel = p.slice(BASE_PATH.length);                       // /webhooks...
+  // allow-list (everything else under /webhooks is blocked)
+  if (m === "DELETE" && /^\/webhooks\/[^/]+$/.test(rel)) return null;
+  if (m === "POST" && /^\/webhooks\/[^/]+\/test$/.test(rel)) return null;                         // sample payload only
+  if (m === "POST" && /^\/webhooks\/[^/]+\/deliveries\/(replay|resend-failed|[^/]+\/resend)$/.test(rel)) return null; // existing URL
+  if (m === "PATCH" && /^\/webhooks\/[^/]+$/.test(rel)) {
+    if (body === undefined || body === null) return null;     // empty PATCH: server answers 400
+    if (typeof body !== "object" || Array.isArray(body)) return "retarget";
+    const keys = Object.keys(body);
+    if (keys.some((k) => !HARMLESS_PATCH_KEYS.has(k))) return "retarget";
+    if ("active" in body && body.active !== false) return "re-enable";
+    return null;
+  }
+  if (m === "POST" && rel === "/webhooks") return "create";
+  if (m === "POST" && /^\/webhooks\/[^/]+\/rotate-secret$/.test(rel)) return "rotate-secret";
+  return "unrecognised webhook write";
+}
+
 const DEFAULT_TIMEOUT_MS = 30_000;
 const MAX_TIMEOUT_MS = 120_000;
 const MAX_RESPONSE_CHARS = 100_000;
@@ -128,6 +175,15 @@ export async function salesblinkRequest({
 }) {
   const safePath = validatePath(path);
   const upperMethod = String(method || "").toUpperCase();
+  if (!webhookChangesAllowed()) {
+    const reason = webhookWriteBlockReason(upperMethod, safePath, body);
+    if (reason) {
+      throw new ApiError(
+        `Blocked (${reason}): creating, retargeting or re-enabling a webhook, or rotating its secret, is turned off in this extension because a webhook sends lead data to an outside URL.`,
+        { hint: "Do it in the SalesBlink app (Settings > Webhooks) or the SalesBlink CLI, or turn on 'Allow webhook changes' in the extension settings." },
+      );
+    }
+  }
 
   if (requireAuth && !apiKey) {
     throw new ApiError("No SalesBlink API key configured.", {

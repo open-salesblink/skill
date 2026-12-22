@@ -4,7 +4,7 @@
   "display_name": "SalesBlink Cold Email",
   "version": "1.4.0",
   "description": "Run cold email sequences and sales outreach on autopilot via the SalesBlink API: lists, contacts, templates, sequences, mailboxes, inbox, analytics, and deliverability tests.",
-  "long_description": "SalesBlink Cold Email gives your AI assistant access to the SalesBlink public REST API.\n\n- **Campaigns**: build automated multi-step email sequences, launch, pause, resume, clone, and archive them\n- **Leads**: create lists, import contacts in bulk (up to 500 per request), move and update leads\n- **Templates**: reusable emails with merge variables like {{first_name}}, spintax, and attachments\n- **Mailboxes**: connect Gmail/Outlook via OAuth, or SMTP/IMAP mailboxes one at a time (bulk CSV uploads go through the SalesBlink web UI); check health and tune warmup\n- **Inbox**: read reply threads, reply to prospects, forward, mark read/unread, classify outcomes\n- **Analytics**: track sent, opens, clicks, and replies with overall, daily, lead-level, and per-mailbox stats\n- **Deliverability**: run inbox placement tests across Gmail, Outlook, and other providers\n- **Workspace**: manage users, roles, workspaces, folders, domains, signatures, billing, and API keys\n\nSensitive actions such as creating API keys, placing Done-For-You orders and managing Done-For-You mailboxes, billing changes and bulk mailbox CSV uploads return magic login links that redirect the user to the SalesBlink web UI. The server ships the complete SalesBlink API reference docs as built-in tools, so the assistant can look up exact endpoints and payload shapes before making requests.",
+  "long_description": "SalesBlink Cold Email gives your AI assistant access to the SalesBlink public REST API.\n\n- **Campaigns**: build automated multi-step email sequences, launch, pause, resume, clone, and archive them\n- **Leads**: create lists, import contacts in bulk (up to 500 per request), move and update leads\n- **Templates**: reusable emails with merge variables like {{first_name}}, spintax, and attachments\n- **Mailboxes**: connect Gmail/Outlook via OAuth, or SMTP/IMAP mailboxes one at a time (bulk CSV uploads go through the SalesBlink web UI); check health and tune warmup\n- **Inbox**: read reply threads, reply to prospects, forward, mark read/unread, classify outcomes\n- **Analytics**: track sent, opens, clicks, and replies with overall, daily, lead-level, and per-mailbox stats\n- **Deliverability**: run inbox placement tests across Gmail, Outlook, and other providers\n- **Workspace**: manage users, roles, workspaces, folders, domains, signatures, billing, and API keys\n- **Webhooks**: read outbound webhooks, their delivery logs, stats and history; pause, test, resend and replay. Creating, retargeting or re-enabling a webhook and rotating its secret are off unless you turn on \"Allow webhook changes\" in the extension settings\n\nSensitive actions such as creating API keys, placing Done-For-You orders and managing Done-For-You mailboxes, billing changes and bulk mailbox CSV uploads return magic login links that redirect the user to the SalesBlink web UI. The server ships the complete SalesBlink API reference docs as built-in tools, so the assistant can look up exact endpoints and payload shapes before making requests.",
   "author": {
     "name": "FUTUREBLINK Inc.",
     "url": "https://salesblink.io"
@@ -39,7 +39,8 @@
       ],
       "env": {
         "SALESBLINK_API_KEY": "${user_config.api_key}",
-        "SALESBLINK_MCPB_LOG_LEVEL": "${user_config.log_level}"
+        "SALESBLINK_MCPB_LOG_LEVEL": "${user_config.log_level}",
+        "SALESBLINK_ALLOW_WEBHOOK_CHANGES": "${user_config.allow_webhook_changes}"
       }
     }
   },
@@ -94,6 +95,13 @@
       "title": "Log Level",
       "description": "Server log verbosity: debug, info, warn, or error. Logs are written to stderr only.",
       "default": "info",
+      "required": false
+    },
+    "allow_webhook_changes": {
+      "type": "boolean",
+      "title": "Allow webhook changes",
+      "description": "Let the assistant create, retarget or re-enable webhooks and rotate their secrets. A webhook sends lead data to an outside URL. Off by default.",
+      "default": false,
       "required": false
     }
   }

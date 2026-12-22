@@ -18,6 +18,7 @@ The bundle runs a local Node.js MCP server (stdio transport) that acts as a hard
 - **Analytics** — sent/opens/clicks/replies, overall/daily/lead-level/mailbox stats
 - **Deliverability** — inbox placement tests across providers
 - **Workspace** — users, workspaces, folders, domains, signatures, billing, API keys
+- **Webhooks** — read outbound webhooks, delivery logs, stats and history; pause, test, resend and replay. Creating, retargeting or re-enabling a webhook and rotating its secret need the **Allow webhook changes** setting (see below)
 
 The complete SalesBlink API reference (endpoints, payload shapes, gotchas) ships inside the bundle as readable docs, so the assistant can self-guide through any of the 90+ endpoints.
 
@@ -41,6 +42,8 @@ Set during installation (defined in `manifest.json` `user_config`):
 - **SalesBlink API Key** (`SALESBLINK_API_KEY`, sensitive, optional) — get one at <https://run.salesblink.io/account/integration/api>, or use `salesblink_signup` to get the sign-up link. Without a key, only `salesblink_signup` and the doc tools work.
 - **Log Level** (`SALESBLINK_MCPB_LOG_LEVEL`, optional, default `info`) — `debug` | `info` | `warn` | `error`. Logs go to **stderr only**; stdout is reserved for the MCP protocol.
 
+- **Allow webhook changes** (`SALESBLINK_ALLOW_WEBHOOK_CHANGES`, optional, default off) — lets the assistant create, retarget or re-enable outbound webhooks and rotate their secrets. See [Webhooks](#webhooks).
+
 Additional optional env var: `SALESBLINK_TIMEOUT_MS` (request timeout, default `30000`, max `120000`).
 
 ## Privacy Policy
@@ -58,10 +61,25 @@ No other local files, browser data, or third-party services are accessed. Logs a
 - The base URL is hardcoded; tool `path` arguments are validated to be relative paths (absolute URLs are rejected), so requests cannot be redirected to other hosts.
 - Requests time out after 30s (configurable); one automatic retry on transient network failure; structured errors on 4xx/5xx with actionable hints.
 - Responses are capped (~100 KB) to protect the host's context window.
+- Webhook calls that can send lead data to a new URL are blocked unless you turn on **Allow webhook changes** (see [Webhooks](#webhooks)).
+
+## Webhooks
+
+A webhook sends lead data (lead fields, reply text, email bodies) to an outside URL for every future event. An assistant that reads untrusted email content could be tricked into creating one, so by default this bundle refuses, before anything is sent to SalesBlink:
+
+- `POST /webhooks` (create)
+- `PATCH /webhooks/:id` with anything other than `name`, `rate_limit_per_min`, `neutral_headers` or `active: false` (retarget or re-enable)
+- `POST /webhooks/:id/rotate-secret` (a new secret in the conversation)
+- any other webhook write the bundle doesn't recognise
+
+Reading webhooks, deliveries, stats and history, pausing, renaming, deleting, testing, resending and replaying are not blocked; the bundled docs tell the assistant to ask you first.
+
+To allow the blocked calls, turn on **Allow webhook changes** in this extension's settings in your host (Claude Desktop: Settings → Extensions). The setting reaches the server as `SALESBLINK_ALLOW_WEBHOOK_CHANGES`; only `true` or `1` turns it on. If you run the server yourself (see [Manual usage](#manual-non-bundle-usage)), add `"SALESBLINK_ALLOW_WEBHOOK_CHANGES": "true"` to its `env`. You can also manage webhooks in the SalesBlink app (Settings → Webhooks) or with the SalesBlink CLI. The SalesBlink API key still needs the `webhooks.write` and `leads.read` scopes, and the plan must include webhooks.
 
 ## Rate limits (SalesBlink API)
 
 - GET: 30/min · POST/PATCH: 15/min · PUT/DELETE: 10/min · GET /signup-link: 250/day per IP
+- Webhook test: 5/min per workspace · webhook replay and resend-failed: 1/min per webhook (shared)
 - On `429`, wait at least 60 seconds before retrying; the server returns this hint in the error payload.
 
 ## Build from source
@@ -69,7 +87,7 @@ No other local files, browser data, or third-party services are accessed. Logs a
 ```bash
 cd mcpb/cold-email-salesblink
 npm install --omit=dev          # installs + bundles node_modules
-npm test                        # stdio protocol smoke test (no API key needed)
+npm test                        # webhook guard unit test + stdio protocol smoke test (no API key needed)
 npx @anthropic-ai/mcpb validate .   # validate manifest.json against the spec
 npx @anthropic-ai/mcpb pack .       # produce cold-email-salesblink.mcpb
 ```
