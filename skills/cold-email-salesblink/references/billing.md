@@ -1,5 +1,14 @@
 # Billing & Payment Methods
 
+## Endpoints
+
+| Endpoint | Method | Scope | Description |
+|----------|--------|-------|-------------|
+| `/billing/add-card-link` | GET | `login_link` | Get a magic login link to add a payment card |
+| `/billing/remove-card-link` | GET | `login_link` | Get a magic login link to remove the saved payment card |
+
+Cards are managed in the SalesBlink web UI only. Both endpoints return a link that signs the key's user in and opens the billing page (`/account/billing?tab=card`). The link works once and expires after 5 minutes. On a free or expired plan the routes return `403` with `Your plan has expired. Please upgrade to continue.` In that case send the person to `https://run.salesblink.io/account/billing`.
+
 ## Add Card Login Link
 
 **GET** `/billing/add-card-link`

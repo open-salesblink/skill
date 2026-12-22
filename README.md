@@ -84,7 +84,7 @@ export SALESBLINK_API_KEY="key-****"
 
 - **Cold email campaigns** — build sequences, write templates, and launch outreach
 - **Lead management** — create lists, import contacts in bulk, move and update leads
-- **Sender management** — connect Gmail/Outlook via OAuth; add SMTP/IMAP senders directly or in bulk from a CSV
+- **Mailbox management** — connect Gmail/Outlook via OAuth, or SMTP/IMAP mailboxes one at a time or from a CSV file
 - **Inbox & replies** — read threads, reply to prospects, mark conversations
 - **Analytics** — track opens, clicks, replies, and sent events
 - **Deliverability testing** — run inbox placement tests across providers
@@ -164,7 +164,7 @@ Authorization: key-****
 
 **Pagination**
 
-- Most list endpoints: `limit` (max 100) and `skip`
+- Most list endpoints: `limit` (max 100) and `skip` (a page number on `/lists`, `/templates`, `/sequences`, `/senders` and `/reports`, a row offset elsewhere)
 - Activity endpoints (`/sent`, `/opens`, `/clicks`, `/replies`): `per_page` (max 100) and `page` (1-indexed)
 
 Always paginate — never assume a single request returns all data.
@@ -176,11 +176,13 @@ Always paginate — never assume a single request returns all data.
 | 200    | Success      | Check `success` field                                 |
 | 400    | Bad request  | Re-check payload structure against the reference file |
 | 401    | Unauthorized | Verify API key                                        |
-| 403    | Forbidden    | Insufficient permissions (role too low)               |
+| 402    | Payment required | A plan limit was reached; the user must upgrade   |
+| 403    | Forbidden    | Key lacks the route's scope (`INSUFFICIENT_SCOPE`), role too low, plan expired or plan limit, or blocklisted recipient |
 | 404    | Not found    | Verify the ID / endpoint                              |
-| 409    | Conflict     | Resource already exists or connection failed          |
+| 409    | Conflict     | Already exists, connection failed, duplicate email, or a sequence uses it (`IN_USE`) |
 | 429    | Rate limited | Wait 60s, then retry                                  |
 | 500    | Server error | Retry once after 10s                                  |
+| 503    | Unavailable  | A safety check (such as the blocklist) could not run; nothing was sent |
 
 ---
 
@@ -191,8 +193,8 @@ See [`skills/cold-email-salesblink/references/workflows.md`](skills/cold-email-s
 1. **Create a list** → `POST /lists`
 2. **Add contacts** → `POST /contacts` (batch up to 500, snake_case fields)
 3. **Create templates** → `POST /templates` (merge vars like `{{first_name}}`)
-4. **Fetch senders** → `GET /senders`
-5. **Create sequence** → `POST /sequences` (steps: email → delay → email …)
+4. **Fetch mailboxes** → `GET /senders`
+5. **Create sequence** → `POST /sequences` (steps: email → delay → email …). New sequences hold emails in the Outbox for approval unless you send `checkEmailBeforeSending: false`
 6. **Launch** → `PATCH /sequences/:id` with `paused: false` & `launchTimingMode: "now"`
 
 ---

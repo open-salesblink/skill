@@ -14,24 +14,26 @@
     },
     {
       "id": 2,
-      "prompt": "Create a sequence named 'Product Launch' with sender ID sender-123-uuid, list ID list-456-uuid, and 2 steps: an intro email using template 507f1f77bcf86cd799439011, then a 3-day delay, then a follow-up email using template 507f1f77bcf86cd799439012. Launch it now.",
-      "expected_output": "A sequence is created with the correct steps array, senders as comma-separated string, paused: false, and launchTimingMode: 'now'.",
+      "prompt": "Create a sequence named 'Product Launch' with mailbox ID sender-123-uuid, list ID list-456-uuid, and 3 steps: an intro email using template 507f1f77bcf86cd799439011, then a 3-day delay, then a follow-up email using template 507f1f77bcf86cd799439012. Launch it now.",
+      "expected_output": "A sequence is created with the correct steps array, senders as comma-separated string, paused: false, and launchTimingMode: 'now'. The agent tells the user that new sequences hold emails in the Outbox for approval, or sends checkEmailBeforeSending: false.",
       "assertions": [
         "The steps array has exactly 3 items in order: email, delay, email",
         "Each email step includes a template_id (MongoDB ObjectId format)",
         "The senders field is a string, not an array",
-        "The payload includes paused: false and launchTimingMode: 'now'"
+        "The payload includes paused: false and launchTimingMode: 'now'",
+        "The agent either sets checkEmailBeforeSending: false or tells the user to approve the emails in the Outbox"
       ]
     },
     {
       "id": 3,
       "prompt": "I have a CSV with 200 contacts. Add them all to my list list-abc-uuid. Make sure to remove duplicates.",
-      "expected_output": "The agent splits contacts into batches of 500 max, sends multiple POST /contacts requests with remove_duplicates: true, and includes 4-second delays between batch requests.",
+      "expected_output": "The agent sends all 200 contacts in one POST /contacts request (the cap is 500 per request) with remove_duplicates: true, then checks how many leads were stored, because rows without a valid email are skipped silently.",
       "assertions": [
         "No single request exceeds 500 contacts",
-        "remove_duplicates is set to true in each batch",
+        "remove_duplicates is set to true in the request",
         "The agent mentions rate limit awareness (15 POST/min)",
-        "Contact fields use snake_case naming convention"
+        "Contact fields use snake_case naming convention",
+        "The agent checks the stored count afterwards (contacts_count from GET /lists/:id or the list's leads)"
       ]
     },
     {

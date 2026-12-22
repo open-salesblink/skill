@@ -17,9 +17,9 @@ const MAX_RESPONSE_CHARS = 100_000;
 const STATUS_HINTS = {
   400: "Bad request — re-check the payload structure against the reference doc for this endpoint.",
   401: "Unauthorized — verify the configured SalesBlink API key.",
-  403: "Forbidden — see message/code: role too low, API key missing a scope (INSUFFICIENT_SCOPE), plan expired or plan limit, or blocklisted recipient.",
+  403: "Forbidden. The key lacks the scope this route needs (code INSUFFICIENT_SCOPE, see required_scope), the user's role is too low, the plan has expired or a plan limit was reached, or a reply/forward recipient is blocklisted.",
   404: "Not found — verify the ID and endpoint path.",
-  409: "Conflict — see message/code: already exists, connection failed, duplicate email, or IN_USE (ask the user before retrying with force).",
+  409: "Conflict. The resource already exists, a connection attempt failed, another lead in the list already has that email, or a sequence uses it (code IN_USE: repeat with force: true only after the user confirms).",
   429: "Rate limited — wait at least 60 seconds before retrying this request.",
   500: "SalesBlink server error — retry once after 10 seconds.",
 };

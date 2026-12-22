@@ -13,13 +13,13 @@ The bundle runs a local Node.js MCP server (stdio transport) that acts as a hard
 - **Campaigns** — build multi-step email sequences, launch, pause, resume, clone, archive
 - **Leads** — create lists, bulk-import contacts (500/request), move and update leads
 - **Templates** — merge variables (`{{first_name}}`), spintax, attachments
-- **Senders** — Gmail/Outlook OAuth; SMTP/IMAP directly via the API; bulk CSV through the SalesBlink web UI
+- **Mailboxes** — Gmail/Outlook OAuth, SMTP/IMAP one at a time via the API (bulk CSV through the SalesBlink web UI), health and warmup settings
 - **Inbox** — reply threads, replies, forwards, outcome classification
 - **Analytics** — sent/opens/clicks/replies, overall/daily/lead-level/mailbox stats
 - **Deliverability** — inbox placement tests across providers
 - **Workspace** — users, workspaces, folders, domains, signatures, billing, API keys
 
-The complete SalesBlink API reference (endpoints, payload shapes, gotchas) ships inside the bundle as readable docs, so the assistant can self-guide through any of the ~98 endpoints.
+The complete SalesBlink API reference (endpoints, payload shapes, gotchas) ships inside the bundle as readable docs, so the assistant can self-guide through any of the 90+ endpoints.
 
 ## Tools
 

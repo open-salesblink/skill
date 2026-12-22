@@ -23,7 +23,7 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const REFERENCES_DIR = path.join(__dirname, "references");
 
 const SERVER_NAME = "cold-email-salesblink";
-const SERVER_VERSION = "1.0.0";
+const SERVER_VERSION = "1.4.0";
 
 const API_KEY = process.env.SALESBLINK_API_KEY || null;
 
@@ -34,17 +34,17 @@ const TOPIC_DESCRIPTIONS = {
   contacts: "Add, update, move, remove leads in lists (batch up to 500 per request)",
   templates: "Reusable email templates with merge variables, spintax, attachments",
   sequences: "Automated email campaigns: steps, launch, pause, resume, clone, archive",
-  senders: "Sending accounts: Gmail/Outlook OAuth, SMTP/IMAP, sender folders, warmup links",
-  inbox: "Reply threads, sent/scheduled emails, drafts, replies, forwards, outcome classification",
+  senders: "Mailboxes (called senders in the API paths): Gmail/Outlook OAuth, SMTP/IMAP, health, warmup settings, warmup links",
+  inbox: "Reply threads, sent/scheduled emails, drafts, replies, forwards, reply tags, manual tasks, Outbox approval",
   activity: "Engagement events: sent, opens, clicks, replies, per-lead activity history",
   analytics: "Aggregated stats: overall, daily, lead-level, per-mailbox",
   blocklist: "Account-level unsubscribes and blocked emails/domains (uses /unsubscribe routes)",
   organization: "Users, roles, and workspaces",
-  folders: "Organize lists, templates, sequences, and senders into folders",
-  "account-config": "Account config: custom tracking domains, signatures, API key verification",
+  folders: "Organize lists, templates, sequences, and mailboxes into folders",
+  "account-config": "Account config: custom tracking domains, signatures, plan usage and credits, API key verification",
   dfy: "Done-For-You: domain search/purchase and mailbox provisioning",
   billing: "Saved payment methods and billing magic links",
-  "api-keys": "List, create, refresh, and delete API keys",
+  "api-keys": "API key scopes; list and delete keys, get links to create or refresh them",
   reports: "Aggregated activity reports over a date range",
   "inbox-placement": "Deliverability tests: inbox/spam/promotions placement across providers",
   workflows: "End-to-end campaign setup examples (list -> contacts -> templates -> sequence -> launch)",
@@ -333,7 +333,8 @@ server.registerTool(
     title: "Verify API Key",
     description:
       "Verify the configured SalesBlink API key by calling GET /account/verify. " +
-      "Returns account info when the key is valid.",
+      "Returns the user, account, key name and role when the key is valid. " +
+      "The route needs the workspaces.read scope: a 403 with code INSUFFICIENT_SCOPE means the key is valid but narrowed.",
     inputSchema: {},
     annotations: {
       readOnlyHint: true,

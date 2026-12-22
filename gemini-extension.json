@@ -1,7 +1,7 @@
 {
   "name": "cold-email-salesblink",
-  "version": "1.3.0",
-  "description": "Run cold email sequences and sales outreach on autopilot via the SalesBlink API: lists, contacts, templates, sequences, senders, inbox, analytics, and deliverability tests.",
+  "version": "1.4.0",
+  "description": "Run cold email sequences and sales outreach on autopilot via the SalesBlink API: lists, contacts, templates, sequences, mailboxes, inbox, analytics, and deliverability tests.",
   "settings": [
     {
       "name": "SalesBlink API Key",

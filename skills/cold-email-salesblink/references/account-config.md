@@ -2,12 +2,15 @@
 
 ## Endpoints
 
-| Endpoint | Method | Description |
-|----------|--------|-------------|
-| `/account/verify` | GET | Verify API key and return account info |
-| `/login-link` | GET | Get a short-lived magic login link to the SalesBlink web UI |
-| `/domains` | GET | List custom tracking domains (both verified and unverified with DNS setup instructions) |
-| `/signatures` | GET | List email signatures |
+| Endpoint | Method | Scope | Description |
+|----------|--------|-------|-------------|
+| `/account/verify` | GET | `workspaces.read` | Verify API key and return account info |
+| `/domains` | GET | `domains.read` | List custom tracking domains (both verified and unverified with DNS setup instructions) |
+| `/signatures` | GET | `senders.read` | List email signatures |
+| `/signatures` | POST | `senders.write` | Create a signature |
+| `/signatures/:id` | PATCH | `senders.write` | Change a signature's name, HTML or default flag |
+| `/signatures/:id` | DELETE | `senders.write` | Delete a signature |
+| `/account/usage` | GET | `usage.read` | Plan limits, usage and credits |
 
 ## Verify Account
 
@@ -16,36 +19,23 @@
 Headers:
 - `Authorization`: `SALESBLINK_API_KEY`
 
-Returns account info and confirms the API key is valid.
+Returns account info and confirms the API key is valid:
 
-## Magic Login Link
-
-**GET** `/login-link`
-
-Headers:
-- `Authorization`: `SALESBLINK_API_KEY`
-
-| Query param | Type | Description |
-|-------------|------|-------------|
-| `redirect_url` | string | Relative path or full URL on the app domain to open after login. Without it, the user lands on the app's default page after sign-in. A URL on another domain (or starting with `//`) is replaced with `/magic` |
-| `expiry_minutes` | integer | How long the link stays valid in minutes (default: 5). Values outside 1–30 are clamped; `0` or a non-number gives 5 |
-
-Response:
 ```json
 {
   "success": true,
-  "message": "Login link generated successfully",
+  "message": "API key and account verified successfully",
   "data": {
-    "login_link": "https://run.salesblink.io/magic?code=sc_...&redirect=%2Foutreach%2Fsequences",
-    "destination": "/outreach/sequences",
-    "expiry_minutes": 5
+    "user": { "id": "...", "name": "Alex Rivera", "email": "alex@mycompany.com" },
+    "account": { "id": "...", "name": "Acme Outreach", "plan": "...", "owner_email": "alex@mycompany.com" },
+    "api_key": { "name": "My key" },
+    "workspace": "...",
+    "permission": "owner"
   }
 }
 ```
 
-`destination` is only present when `redirect_url` is set.
-
-> The link signs the user in to a full web session and can be used once. Give it only to the account holder, and never log or store it. Needs the `login_link` scope on a narrowed API key.
+`workspace` is the ID of the workspace the key belongs to. `permission` is the key user's role in it. `api_key` is `null` when the request is not made with an API key.
 
 ## Domains
 
@@ -55,9 +45,9 @@ Headers:
 - `Authorization`: `SALESBLINK_API_KEY`
 
 Query Parameters:
-- `owned_by` (optional string): Filter by owner email (admin/owner only). Also accepts `ownedby`, `userID`, `uid`, or `user`.
+- `owned_by` (optional string): Filter by the owner's user ID, not email (owners and admins only). Also accepts `ownedby`, `userID`, `uid`, or `user`. Other roles always get only their own domains.
 
-List custom tracking domains for the account. Both verified and unverified domains are returned.
+List custom tracking domains for the account. Both verified and unverified domains are returned. `type` is `click-tracker`, `meet-link` or `white-label`.
 
 ### Verification Status & Tag
 - **Verified domains**: have `verified: true`, `status: "verified"`, `tag: "verified"`, and `instructions: null`.
@@ -86,10 +76,12 @@ List custom tracking domains for the account. Both verified and unverified domai
         "record_type": "CNAME",
         "host": "track",
         "value": "cname.salesblink.io",
-        "message": "Add a CNAME record for \"track.mycompany.com\" with Host \"track\" pointing to \"cname.salesblink.io\". It can take up to 24 hours for DNS changes to propagate."
+        "message": "Add a CNAME record for \"track.mycompany.com\" with Host \"track\" pointing to \"cname.salesblink.io\". Note: It can take up to 24 hours for DNS changes to propagate."
       },
       "uid": "user_123",
-      "owned_by": "alex@mycompany.com"
+      "owned_by": "alex@mycompany.com",
+      "created_at": "2026-11-10T09:12:44.000Z",
+      "last_updated": "2026-11-10T09:12:44.000Z"
     },
     {
       "id": "64f1a2b3c4d5e6f7a8b9c0d2",
@@ -101,7 +93,9 @@ List custom tracking domains for the account. Both verified and unverified domai
       "tag": "verified",
       "instructions": null,
       "uid": "user_123",
-      "owned_by": "alex@mycompany.com"
+      "owned_by": "alex@mycompany.com",
+      "created_at": "2026-10-02T14:03:10.000Z",
+      "last_updated": "2026-10-02T14:21:55.000Z"
     }
   ]
 }
@@ -114,10 +108,31 @@ List custom tracking domains for the account. Both verified and unverified domai
 Headers:
 - `Authorization`: `SALESBLINK_API_KEY`
 
-List email signatures.
+List email signatures. Each item has `id`, `name`, `user`, `owned_by` (the owner's email), `content` (the HTML) and `default`. Roles below admin see only their own signatures.
 
-> Signature IDs can be referenced when adding senders via the `signature_id` field. You can pass either the signature ID or its name.
+> Use the signature ID, or its name, as `signature_id` in `POST /senders/add-sender` and in the CSV upload. `PATCH /senders/:id` takes the ID only, in `signature`.
 
+Note: For GET domains, GET signatures, and GET warmup-links, owners and admins can use `owned_by`, `ownedby`, `userID`, `uid`, or `user` to filter by user. The value is the user ID, not the email.
 
+### Create, Update and Delete Signatures
 
-Note: For GET domains, GET signatures, and GET warmup-links, you can use `owned_by`, `ownedby`, `userID`, `uid`, or `user` to filter by user.
+**POST** `/signatures` with `{ "name": "Main", "content": "<p>Alex</p>" }` returns `201` with the signature in `data`. The key's user owns it.
+
+**PATCH** `/signatures/:id` takes `name`, `content` and `default` (`true` makes it the default signature). Send at least one.
+
+**DELETE** `/signatures/:id` deletes it.
+
+- `name` is up to 200 characters and `content` up to 100 KB. Scripts and unsafe markup are removed from the HTML.
+- Roles other than owner and admin can change only their own signatures.
+- Errors: 400 `VALIDATION_FAILED`, 404 when the signature is not found.
+
+## Account Usage
+
+**GET** `/account/usage`
+
+Headers:
+- `Authorization`: `SALESBLINK_API_KEY`
+
+Returns the plan, its limits, how much is used and the remaining credits: `plan`, `expired`, `mailboxes`, `warmup_mailboxes`, `users`, `contacts`, `emails_per_month`, `email_verifications`, `email_searches`, `workspaces`, `inbox_placement_tests` and `extra_credits`. It works on an expired plan too and returns no billing or card data.
+
+`contacts.used` is counted only on the Trial plan. On other plans it is always 0, so add up `contacts_count` from `GET /lists` instead.
