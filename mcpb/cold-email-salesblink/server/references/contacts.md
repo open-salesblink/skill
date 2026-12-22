@@ -158,7 +158,7 @@ What the call does:
 - **Response**: `{ "success": true }`. It carries no counts.
 - **One lead per email**: a list holds one lead per email address. An email that is already in the list updates that lead (only non-empty values are written, and `starred` and verification state stay as they were). Repeated emails inside one request merge into one lead: the first row wins and later rows fill blanks.
 - **Rows without a valid email are skipped** with no error (see Email addresses). If no row is valid, the call answers 400 `No valid contacts found.`
-- **Other errors**: 404 `List not found`; 403 `Unauthorized` for a list owned by another member (owner and admin keys reach every list); 400 `Contacts cannot exceed 500.`; 400 for a non-snake_case field name or a non-boolean `starred`.
+- **Other errors**: 404 `List not found`; 403 `Unauthorized` for a list owned by another member (owner and admin keys reach every list); 400 `Contacts cannot exceed 500.`; 400 for a non-snake_case field name or a non-boolean `starred`; 400 `Invalid value for "<field>": must be text, not a list or an object.` when a standard field holds a list or an object; 500 `Could not add the leads. Please try again.` when the save fails (retrying is safe: leads already stored keep the same id, so there are no duplicates).
 - **Google Sheet lists**: a list linked to a Google Sheet answers 400. Add the leads in the sheet instead.
 - **Sequences**: leads added to a list that a running Evergreen sequence uses are scheduled into it automatically, in the background, shortly after the call returns. Paused, draft, archived and one-time sequences take no new leads. If the list has duplicate removal on, scheduling waits for that pass.
 
